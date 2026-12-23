@@ -23,6 +23,7 @@ import {
   key, todayDayIndex, subscribeToTimetable, setTimetableEntry,
   applyPeriodTimes, subscribeToPeriodTimes, setPeriodTime, isBiweeklyActiveWeek, minutesBetween,
 } from '../services/timetable';
+import { formatGradeAverage, gradeAverage } from '../utils/gradeAverage';
 import { GradesMap, GradeEntry, subscribeToGrades, subscribeToGradesAck, unreadGradeIds, ackGrades, gradeId } from '../services/grades';
 import {
   JournalData, subscribeToJournal,
@@ -897,11 +898,16 @@ export default function SchuleScreen() {
           ) : (
             Object.entries(grades)
               .sort(([a], [b]) => a.localeCompare(b, 'de'))
-              .map(([fach, entries]) => (
+              .map(([fach, entries]) => {
+                const average = gradeAverage(entries.map((g) => g.value));
+                return (
                 <View key={fach} style={s.gradeCard}>
                   <View style={s.gradeHead}>
                     <View style={[s.lessonDot, { backgroundColor: subjectColor(fach) }]} />
-                    <Text style={s.lessonFach}>{fach}</Text>
+                    <Text style={[s.lessonFach, s.gradeFach]}>{fach}</Text>
+                    {average !== null && (
+                      <Text style={s.gradeAverage}>Ø {formatGradeAverage(average)}</Text>
+                    )}
                   </View>
                   {!!teachersByFach[fach]?.size && (
                     <Text style={s.gradeTeachers}>{[...teachersByFach[fach]].join(', ')}</Text>
@@ -925,7 +931,8 @@ export default function SchuleScreen() {
                     </View>
                   )}
                 </View>
-              ))
+                );
+              })
           )}
         </View>
       ) : (
@@ -1397,6 +1404,8 @@ const styles = (colors: ReturnType<typeof useTheme>['colors']) =>
       borderWidth: 1, borderColor: colors.border, marginBottom: 8,
     },
     gradeHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+    gradeFach: { flex: 1 },
+    gradeAverage: { fontSize: 16, fontWeight: '800', color: colors.text },
     gradeTeachers: { fontSize: 11.5, color: colors.textMuted, marginBottom: 6 },
     gradeChipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     gradeChip: {
